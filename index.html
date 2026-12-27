@@ -66,73 +66,125 @@ input[type=file]{display:none}.file-label{display:inline-block;padding:11px 16px
     <button class="secondary" id="resetBtn">↻ Шинээр эхлүүлэх</button>
     <button class="secondary" id="fullBtn">⛶ Бүтэн дэлгэц</button>
   </div>
-  <p class="note">Санамж: Энэ хувилбар нэрс болон азтаны явцыг тухайн хөтөч дээр хадгална. Арга хэмжээ эхлэхээс өмнө нэрсээ шалгаж, нэг удаа туршиж үзээрэй.</p>
+  <p class="note">Санамж: Нэрс болон азтаны явц Google Sheets-д хадгалагдана. Хүрдийг хүссэн хүн эргүүлж болно. Нэрс оруулах, сугалааг шинээр эхлүүлэхэд админ PIN шаардлагатай.</p>
 </aside>
 </main>
 <script>
+const API_URL = "https://script.google.com/macros/s/AKfycbylbSMLYlyrdFpdqtyEODPuWsa_yb_-CHGBJ_CBEp4XzwGqeHCiVb_1aroGYo5wYqOh/exec";
 const companies=["Сүүнгийн туяа ХХК","Чинхуа транс ХХК","Их говийн хүлгүүд ХХК"];
 const colors=["#15345d","#b98b32","#244d78","#d4aa51","#0d2446","#e7c56f","#315b83","#8b6425"];
 const $=id=>document.getElementById(id);
-let allNames=[], remaining=[], winners=[], stage=0, angle=0, spinning=false, completed=false;
+let allNames=[], remaining=[], winners=[], stage=0, angle=0, spinning=false;
 const canvas=$("wheel"),ctx=canvas.getContext("2d");
-function cleanNames(s){return [...new Set(s.split(/\r?\n|[,;\t]/).map(x=>x.trim()).filter(Boolean))]}
+
+function api(action, params={}) {
+  return new Promise((resolve,reject)=>{
+    const callback="drawApi_"+Date.now()+"_"+Math.floor(Math.random()*100000);
+    const script=document.createElement("script");
+    const query=new URLSearchParams({action,callback,...params});
+    const timer=setTimeout(()=>{cleanup();reject(new Error("Серверээс хариу ирсэнгүй. Дахин оролдоно уу."));},20000);
+    function cleanup(){clearTimeout(timer);delete window[callback];script.remove();}
+    window[callback]=(data)=>{cleanup();if(data&&data.ok===false)reject(new Error(data.error||"Алдаа гарлаа."));else resolve(data);};
+    script.onerror=()=>{cleanup();reject(new Error("Google Sheets-тэй холбогдож чадсангүй. Интернет болон Apps Script URL-ээ шалгана уу."));};
+    script.src=API_URL+"?"+query.toString();
+    document.head.appendChild(script);
+  });
+}
+function cleanNames(s){return [...new Set(s.split(/
+?
+|[,;	]/).map(x=>x.trim()).filter(Boolean))]}
+function applyState(s){
+  if(!s||!Array.isArray(s.names))return;
+  allNames=s.names||[];remaining=s.remaining||[];winners=s.winners||[];stage=Number(s.stage)||0;
+  if(document.activeElement!==$("names"))$("names").value=allNames.join("
+");
+  updateCounts();updateWinnerList();updateStages();drawWheel();
+  $("winnerName").textContent=winners[stage]|| (allNames.length?"АМЖИЛТ ХҮСЬЕ!":"НЭРСЭЭ ОРУУЛНА УУ");
+  saveLocal();
+}
+function saveLocal(){try{localStorage.setItem("nyld2027",JSON.stringify({allNames,remaining,winners,stage}))}catch(e){}}
 function drawWheel(){
- const n=Math.max(remaining.length,1),cx=450,cy=450,r=420,arc=Math.PI*2/n;
- ctx.clearRect(0,0,900,900);
- ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
- for(let i=0;i<n;i++){
-  const a=-Math.PI/2+i*arc;
-  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a,a+arc);ctx.closePath();
-  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#f7d98b";ctx.stroke();
-  if(n<=100){ctx.save();ctx.rotate(a+arc/2);ctx.textAlign="right";ctx.fillStyle="#fff8e6";ctx.font=`bold ${Math.max(13,Math.min(27,330/n))}px Arial`;ctx.shadowColor="#000";ctx.shadowBlur=5;let label=remaining[i]||"НЭР";if(label.length>20)label=label.slice(0,18)+"…";ctx.fillText(label,r-24,9);ctx.restore();}
- }
- ctx.restore();
- ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);ctx.lineWidth=16;ctx.strokeStyle="#eac66e";ctx.stroke();
+  const n=Math.max(remaining.length,1),cx=450,cy=450,r=420,arc=Math.PI*2/n;
+  ctx.clearRect(0,0,900,900);ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+  for(let i=0;i<n;i++){
+    const a=-Math.PI/2+i*arc;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a,a+arc);ctx.closePath();
+    ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#f7d98b";ctx.stroke();
+    if(n<=100){ctx.save();ctx.rotate(a+arc/2);ctx.textAlign="right";ctx.fillStyle="#fff8e6";ctx.font=`bold ${Math.max(13,Math.min(27,330/n))}px Arial`;ctx.shadowColor="#000";ctx.shadowBlur=5;let label=remaining[i]||"НЭР";if(label.length>20)label=label.slice(0,18)+"…";ctx.fillText(label,r-24,9);ctx.restore();}
+  }
+  ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);ctx.lineWidth=16;ctx.strokeStyle="#eac66e";ctx.stroke();
 }
 function updateCounts(){$("peopleCount").textContent=allNames.length+" хүн";$("remainingCount").textContent=remaining.length+" үлдсэн"}
 function updateStages(){
- $("companyName").textContent=companies[stage]||"АЗТАН ШАЛГАРУУЛАЛТ ДУУСЛАА";
- $("stageNav").innerHTML=companies.map((c,i)=>`<span class="stage-chip ${i===stage?"active":""}">${i+1}. ${c.replace(" ХХК","")}${winners[i]?" ✓":""}</span>`).join("");
- $("nextBtn").disabled=spinning||!winners[stage]||stage>=2;
- $("spinBtn").disabled=spinning||!!winners[stage]||remaining.length===0||stage>2;
+  $("companyName").textContent=companies[stage]||"АЗТАН ШАЛГАРУУЛАЛТ ДУУСЛАА";
+  $("stageNav").innerHTML=companies.map((c,i)=>`<span class="stage-chip ${i===stage?"active":""}">${i+1}. ${c.replace(" ХХК","")}${winners[i]?" ✓":""}</span>`).join("");
+  $("nextBtn").disabled=spinning||!winners[stage]||stage>=2;
+  $("spinBtn").disabled=spinning||!!winners[stage]||remaining.length===0||stage>2;
 }
 function updateWinnerList(){
- $("winnerList").innerHTML=winners.length?winners.map((w,i)=>`<div class="winner-row"><b>${i+1}. ${companies[i]}</b><span>🏆 ${escapeHtml(w)}</span></div>`).join(""):'<div class="hint">Одоогоор азтан тодроогүй байна.</div>';
+  $("winnerList").innerHTML=winners.some(Boolean)?winners.map((w,i)=>w?`<div class="winner-row"><b>${i+1}. ${companies[i]}</b><span>🏆 ${escapeHtml(w)}</span></div>`:"").join(""):'<div class="hint">Одоогоор азтан тодроогүй байна.</div>';
 }
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function confetti(){for(let i=0;i<100;i++){let e=document.createElement("i");e.className="confetti";e.style.left=Math.random()*100+"vw";e.style.background=colors[i%colors.length];e.style.animationDelay=Math.random()*.8+"s";e.style.transform=`rotate(${Math.random()*360}deg)`;document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}}
-function save(){try{localStorage.setItem("nyld2027",JSON.stringify({allNames,remaining,winners,stage}))}catch(e){}}
-function spin(){
- if(spinning||winners[stage]||!remaining.length)return;
- spinning=true;updateStages();$("winnerName").textContent="АЗТАН ТОДОРЧ БАЙНА…";
- const n=remaining.length,chosen=Math.floor(Math.random()*n),arc=2*Math.PI/n;
- const targetMod=((-(chosen+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
- const currentMod=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
- const delta=(targetMod-currentMod+2*Math.PI)%(2*Math.PI);
- const start=angle,finish=angle+Math.PI*2*(7+Math.floor(Math.random()*3))+delta,duration=6500,begin=performance.now();
- function frame(now){
-  let t=Math.min(1,(now-begin)/duration),ease=1-Math.pow(1-t,5);angle=start+(finish-start)*ease;drawWheel();
-  if(t<1)requestAnimationFrame(frame);else{
-   angle=finish;let name=remaining[chosen];winners[stage]=name;remaining.splice(chosen,1);spinning=false;
-   $("winnerName").textContent=name;$("result").classList.remove("flash");void $("result").offsetWidth;$("result").classList.add("flash");
-   confetti();updateCounts();updateWinnerList();updateStages();save();
-  }
- }
- requestAnimationFrame(frame);
+
+function animateToWinner(serverState, oldRemaining, currentStage){
+  return new Promise(resolve=>{
+    const winner=serverState.winners[currentStage],chosen=oldRemaining.indexOf(winner);
+    if(chosen<0){applyState(serverState);resolve();return;}
+    const n=oldRemaining.length,arc=2*Math.PI/n;
+    const targetMod=((-(chosen+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+    const currentMod=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+    const delta=(targetMod-currentMod+2*Math.PI)%(2*Math.PI);
+    const start=angle,finish=angle+Math.PI*2*(7+Math.floor(Math.random()*3))+delta,duration=6500,begin=performance.now();
+    function frame(now){
+      let t=Math.min(1,(now-begin)/duration),ease=1-Math.pow(1-t,5);
+      angle=start+(finish-start)*ease;drawWheel();
+      if(t<1)requestAnimationFrame(frame);
+      else{
+        angle=finish;applyState(serverState);$("winnerName").textContent=winner;
+        $("result").classList.remove("flash");void $("result").offsetWidth;$("result").classList.add("flash");
+        confetti();resolve();
+      }
+    }
+    requestAnimationFrame(frame);
+  });
 }
-$("loadBtn").onclick=()=>{
- if(winners.length&&!confirm("Нэрсийг шинэчилбэл өмнөх азтаны явц арилна. Үргэлжлүүлэх үү?"))return;
- allNames=cleanNames($("names").value);remaining=[...allNames];winners=[];stage=0;angle=0;
- $("winnerName").textContent=allNames.length?"АМЖИЛТ ХҮСЬЕ!":"НЭРСЭЭ ОРУУЛНА УУ";
- updateCounts();updateWinnerList();updateStages();drawWheel();save();
+async function spin(){
+  if(spinning||winners[stage]||!remaining.length)return;
+  spinning=true;updateStages();$("winnerName").textContent="АЗТАН ТОДОРЧ БАЙНА…";
+  const oldRemaining=[...remaining],currentStage=stage;
+  try{const s=await api("draw",{stage:String(currentStage)});await animateToWinner(s,oldRemaining,currentStage);}
+  catch(e){$("winnerName").textContent="";alert(e.message);try{applyState(await api("state"));}catch(_){}}
+  finally{spinning=false;updateStages();}
+}
+$("loadBtn").onclick=async()=>{
+  const names=cleanNames($("names").value);
+  if(names.length<3){alert("Дор хаяж 3 хүний нэр оруулна уу.");return;}
+  if(winners.some(Boolean)&&!confirm("Нэрсийг шинэчилбэл өмнөх азтаны явц арилна. Үргэлжлүүлэх үү?"))return;
+  const pin=prompt("Нэрсийг Google Sheets-д хадгалах админ PIN-ээ оруулна уу:");if(pin===null)return;
+  $("loadBtn").disabled=true;
+  try{applyState(await api("init",{pin,names:JSON.stringify(names)}));alert("Нэрс бүх төхөөрөмжид хадгалагдлаа!");}
+  catch(e){alert(e.message);}finally{$("loadBtn").disabled=false;}
 };
 $("spinBtn").onclick=spin;
-$("nextBtn").onclick=()=>{if(!winners[stage]||stage>=2)return;stage++;$("winnerName").textContent="АМЖИЛТ ХҮСЬЕ!";updateStages();save()};
-$("resetBtn").onclick=()=>{if(!confirm("Сугалааг эхнээс нь дахин эхлүүлэх үү?"))return;remaining=[...allNames];winners=[];stage=0;angle=0;$("winnerName").textContent="АМЖИЛТ ХҮСЬЕ!";updateCounts();updateWinnerList();updateStages();drawWheel();save()};
+$("nextBtn").onclick=async()=>{
+  if(!winners[stage]||stage>=2)return;$("nextBtn").disabled=true;
+  try{applyState(await api("next"));}
+  catch(e){alert(e.message);try{applyState(await api("state"));}catch(_){}}
+};
+$("resetBtn").onclick=async()=>{
+  if(!confirm("Сугалааг эхнээс нь дахин эхлүүлэх үү?"))return;
+  const pin=prompt("Сугалааг шинээр эхлүүлэх админ PIN-ээ оруулна уу:");if(pin===null)return;
+  $("resetBtn").disabled=true;
+  try{applyState(await api("reset",{pin}));$("winnerName").textContent="АМЖИЛТ ХҮСЬЕ!";}
+  catch(e){alert(e.message);}finally{$("resetBtn").disabled=false;}
+};
 $("fullBtn").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
-$("fileInput").onchange=async e=>{let f=e.target.files[0];if(!f)return;let text=await f.text();$("names").value=text;};
-try{let s=JSON.parse(localStorage.getItem("nyld2027")||"null");if(s){allNames=s.allNames||[];remaining=s.remaining||[];winners=s.winners||[];stage=s.stage||0;$("names").value=allNames.join("\n")}}catch(e){}
+$("fileInput").onchange=async e=>{let f=e.target.files[0];if(!f)return;$("names").value=await f.text();};
+try{const old=JSON.parse(localStorage.getItem("nyld2027")||"null");if(old){allNames=old.allNames||[];remaining=old.remaining||[];winners=old.winners||[];stage=old.stage||0;$("names").value=allNames.join("
+");}}catch(e){}
 updateCounts();updateWinnerList();updateStages();drawWheel();
+async function syncFromServer(){if(spinning)return;try{const s=await api("state");if(s&&Array.isArray(s.names)&&s.names.length)applyState(s);}catch(e){console.warn(e);}}
+syncFromServer();setInterval(syncFromServer,3000);
 </script>
 </body>
 </html>
