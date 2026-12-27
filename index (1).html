@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ШИНЭ ЖИЛИЙН АЗЫН ХҮРД</title>
+<style>
+:root{--navy:#071329;--navy2:#10264b;--gold:#f4cf72;--gold2:#bd8b2e;--white:#f8f4e9}
+*{box-sizing:border-box} body{margin:0;min-height:100vh;color:var(--white);font-family:Inter,Segoe UI,Arial,sans-serif;background:radial-gradient(ellipse at 50% 5%,#1b3764 0%,#0b1a35 45%,#030914 100%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.23;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:42px 42px}
+header{text-align:center;padding:26px 16px 8px} .eyebrow{letter-spacing:.35em;color:var(--gold);font-size:.72rem;font-weight:700}h1{margin:9px 0 4px;font-size:clamp(2rem,5vw,4rem);letter-spacing:.06em;color:var(--gold);text-shadow:0 0 24px #dba83b66}.sub{color:#c9d4e8;letter-spacing:.18em;font-size:.8rem}
+main{width:min(1180px,94vw);margin:16px auto 40px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:20px}
+.panel{background:linear-gradient(145deg,#12294cdd,#08162ddd);border:1px solid #c69c4c66;border-radius:22px;padding:20px;box-shadow:0 18px 55px #0007,inset 0 1px #fff1}
+.stage{text-align:center}.company{font-size:clamp(1.2rem,3vw,2rem);font-weight:900;letter-spacing:.06em;color:var(--gold);min-height:2.5em;display:grid;place-items:center;text-shadow:0 0 20px #e8b64d77}
+.wheel-wrap{position:relative;width:min(490px,82vw);aspect-ratio:1;margin:10px auto 18px;display:grid;place-items:center}
+.pointer{position:absolute;z-index:3;top:-5px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-top:40px solid #fff3b1;filter:drop-shadow(0 4px 6px #000)}
+canvas{width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 0 22px #d9aa4b55)}
+.wheel-wrap:after{content:"";position:absolute;width:17%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5c9,#d7a43d 45%,#714711 100%);border:5px solid #fff0bd;box-shadow:0 0 0 5px #76521c,0 4px 16px #000b}
+button,.file-label{border:0;border-radius:999px;padding:14px 22px;font-size:1rem;font-weight:850;cursor:pointer;color:#1b1609;background:linear-gradient(135deg,#fff0b5,#e6b94e 55%,#b77d22);box-shadow:0 7px 22px #c28c2b44;transition:.18s}
+button:hover,.file-label:hover{transform:translateY(-2px);filter:brightness(1.08)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.secondary{background:#1c3458;color:#f5d98d;border:1px solid #d4ac5b77;box-shadow:none}.controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.result{margin:18px auto 0;padding:16px;border:1px solid #d5ae5a88;border-radius:16px;background:#050d1dcc;max-width:580px;min-height:80px}
+.result small{display:block;color:#c7b17c;letter-spacing:.2em}.winner{font-size:clamp(1.5rem,4vw,2.7rem);font-weight:900;color:#ffe39a;margin-top:8px;overflow-wrap:anywhere}
+h2{font-size:1.05rem;color:var(--gold);margin:0 0 12px;letter-spacing:.08em}.hint{font-size:.82rem;color:#aebbd0;line-height:1.5}
+textarea{width:100%;min-height:190px;resize:vertical;border-radius:13px;border:1px solid #7185a6;background:#061127;color:#fff;padding:13px;font:inherit;line-height:1.5;outline:none}textarea:focus{border-color:var(--gold)}
+input[type=file]{display:none}.file-label{display:inline-block;padding:11px 16px;font-size:.85rem}
+.count{display:flex;justify-content:space-between;color:#cbd5e5;font-size:.86rem;margin:10px 0 16px}.winners{display:grid;gap:9px}.winner-row{border:1px solid #b88d4166;background:#07142b;border-radius:12px;padding:11px}.winner-row b{display:block;color:#ffe09a;margin-bottom:3px}.winner-row span{color:#e7edf7}
+.stage-nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}.stage-chip{border:1px solid #9d824b;color:#d7c18d;background:#0a1930;border-radius:30px;padding:8px 12px;font-size:.78rem}.stage-chip.active{background:#e4b84f;color:#1b1609;font-weight:900}
+.note{font-size:.75rem;color:#9cabc2;margin-top:14px;line-height:1.5}.flash{animation:flash .55s ease-in-out 3}@keyframes flash{50%{filter:brightness(1.8);transform:scale(1.025)}}.confetti{position:fixed;top:-15px;width:8px;height:14px;z-index:10;animation:fall 2.8s linear forwards;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(800deg);opacity:.1}}
+@media(max-width:850px){main{grid-template-columns:1fr}.wheel-wrap{width:min(420px,78vw)}}
+@media print{body{background:#fff;color:#000}.panel{box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">A NIGHT OF CELEBRATION</div>
+  <h1>ШИНЭ ЖИЛИЙН АЗЫН ХҮРД</h1>
+  <div class="sub">ШИНЭ ЖИЛИЙН АЗТАН ШАЛГАРУУЛАЛТ</div>
+</header>
+<main>
+<section class="panel stage">
+  <div class="hint">ОДОО АЗТАН ТОДРУУЛАХ КОМПАНИ</div>
+  <div class="company" id="companyName">СҮҮНГИЙН ТУЯА ХХК</div>
+  <div class="stage-nav" id="stageNav"></div>
+  <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="900" height="900"></canvas></div>
+  <div class="controls">
+    <button id="spinBtn">★  ХҮРД ЭРГҮҮЛЭХ</button>
+    <button class="secondary" id="nextBtn" disabled>ДАРААГИЙН КОМПАНИ →</button>
+  </div>
+  <div class="result" id="result"><small>АЗТАН</small><div class="winner" id="winnerName">АМЖИЛТ ХҮСЬЕ!</div></div>
+  <div class="note">Нэг азтан тодорсон бол тухайн хүнийг дараагийн сугалаанаас автоматаар хасна.</div>
+</section>
+<aside class="panel">
+  <h2>ОРОЛЦОГЧДЫН НЭРС</h2>
+  <p class="hint">Нэр бүрийг шинэ мөрөнд бичнэ. Excel-ээс CSV эсвэл TXT файл оруулж болно.</p>
+  <textarea id="names" placeholder="Бат&#10;Дорж&#10;Сараа&#10;Номин"></textarea>
+  <div class="count"><span id="peopleCount">0 хүн</span><span id="remainingCount">0 үлдсэн</span></div>
+  <div class="controls" style="justify-content:flex-start">
+    <label class="file-label" for="fileInput">＋ Excel / CSV / TXT оруулах</label>
+    <input id="fileInput" type="file" accept=".txt,.csv,.tsv">
+    <button class="secondary" id="loadBtn">Нэрсийг шинэчлэх</button>
+  </div>
+  <h2 style="margin-top:25px">ТОДОРСОН АЗТАНУУД</h2>
+  <div class="winners" id="winnerList"><div class="hint">Одоогоор азтан тодроогүй байна.</div></div>
+  <div class="controls" style="margin-top:18px">
+    <button class="secondary" id="resetBtn">↻ Шинээр эхлүүлэх</button>
+    <button class="secondary" id="fullBtn">⛶ Бүтэн дэлгэц</button>
+  </div>
+  <p class="note">Санамж: Энэ хувилбар нэрс болон азтаны явцыг тухайн хөтөч дээр хадгална. Арга хэмжээ эхлэхээс өмнө нэрсээ шалгаж, нэг удаа туршиж үзээрэй.</p>
+</aside>
+</main>
+<script>
+const companies=["Сүүнгийн туяа ХХК","Чинхуа транс ХХК","Их говийн хүлгүүд ХХК"];
+const colors=["#15345d","#b98b32","#244d78","#d4aa51","#0d2446","#e7c56f","#315b83","#8b6425"];
+const $=id=>document.getElementById(id);
+let allNames=[], remaining=[], winners=[], stage=0, angle=0, spinning=false, completed=false;
+const canvas=$("wheel"),ctx=canvas.getContext("2d");
+function cleanNames(s){return [...new Set(s.split(/\r?\n|[,;\t]/).map(x=>x.trim()).filter(Boolean))]}
+function drawWheel(){
+ const n=Math.max(remaining.length,1),cx=450,cy=450,r=420,arc=Math.PI*2/n;
+ ctx.clearRect(0,0,900,900);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(angle);
+ for(let i=0;i<n;i++){
+  const a=-Math.PI/2+i*arc;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a,a+arc);ctx.closePath();
+  ctx.fillStyle=colors[i%colors.length];ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#f7d98b";ctx.stroke();
+  if(n<=100){ctx.save();ctx.rotate(a+arc/2);ctx.textAlign="right";ctx.fillStyle="#fff8e6";ctx.font=`bold ${Math.max(13,Math.min(27,330/n))}px Arial`;ctx.shadowColor="#000";ctx.shadowBlur=5;let label=remaining[i]||"НЭР";if(label.length>20)label=label.slice(0,18)+"…";ctx.fillText(label,r-24,9);ctx.restore();}
+ }
+ ctx.restore();
+ ctx.beginPath();ctx.arc(cx,cy,r+5,0,Math.PI*2);ctx.lineWidth=16;ctx.strokeStyle="#eac66e";ctx.stroke();
+}
+function updateCounts(){$("peopleCount").textContent=allNames.length+" хүн";$("remainingCount").textContent=remaining.length+" үлдсэн"}
+function updateStages(){
+ $("companyName").textContent=companies[stage]||"АЗТАН ШАЛГАРУУЛАЛТ ДУУСЛАА";
+ $("stageNav").innerHTML=companies.map((c,i)=>`<span class="stage-chip ${i===stage?"active":""}">${i+1}. ${c.replace(" ХХК","")}${winners[i]?" ✓":""}</span>`).join("");
+ $("nextBtn").disabled=spinning||!winners[stage]||stage>=2;
+ $("spinBtn").disabled=spinning||!!winners[stage]||remaining.length===0||stage>2;
+}
+function updateWinnerList(){
+ $("winnerList").innerHTML=winners.length?winners.map((w,i)=>`<div class="winner-row"><b>${i+1}. ${companies[i]}</b><span>🏆 ${escapeHtml(w)}</span></div>`).join(""):'<div class="hint">Одоогоор азтан тодроогүй байна.</div>';
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function confetti(){for(let i=0;i<100;i++){let e=document.createElement("i");e.className="confetti";e.style.left=Math.random()*100+"vw";e.style.background=colors[i%colors.length];e.style.animationDelay=Math.random()*.8+"s";e.style.transform=`rotate(${Math.random()*360}deg)`;document.body.appendChild(e);setTimeout(()=>e.remove(),3800)}}
+function save(){try{localStorage.setItem("nyld2027",JSON.stringify({allNames,remaining,winners,stage}))}catch(e){}}
+function spin(){
+ if(spinning||winners[stage]||!remaining.length)return;
+ spinning=true;updateStages();$("winnerName").textContent="АЗТАН ТОДОРЧ БАЙНА…";
+ const n=remaining.length,chosen=Math.floor(Math.random()*n),arc=2*Math.PI/n;
+ const targetMod=((-(chosen+.5)*arc)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ const currentMod=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+ const delta=(targetMod-currentMod+2*Math.PI)%(2*Math.PI);
+ const start=angle,finish=angle+Math.PI*2*(7+Math.floor(Math.random()*3))+delta,duration=6500,begin=performance.now();
+ function frame(now){
+  let t=Math.min(1,(now-begin)/duration),ease=1-Math.pow(1-t,5);angle=start+(finish-start)*ease;drawWheel();
+  if(t<1)requestAnimationFrame(frame);else{
+   angle=finish;let name=remaining[chosen];winners[stage]=name;remaining.splice(chosen,1);spinning=false;
+   $("winnerName").textContent=name;$("result").classList.remove("flash");void $("result").offsetWidth;$("result").classList.add("flash");
+   confetti();updateCounts();updateWinnerList();updateStages();save();
+  }
+ }
+ requestAnimationFrame(frame);
+}
+$("loadBtn").onclick=()=>{
+ if(winners.length&&!confirm("Нэрсийг шинэчилбэл өмнөх азтаны явц арилна. Үргэлжлүүлэх үү?"))return;
+ allNames=cleanNames($("names").value);remaining=[...allNames];winners=[];stage=0;angle=0;
+ $("winnerName").textContent=allNames.length?"АМЖИЛТ ХҮСЬЕ!":"НЭРСЭЭ ОРУУЛНА УУ";
+ updateCounts();updateWinnerList();updateStages();drawWheel();save();
+};
+$("spinBtn").onclick=spin;
+$("nextBtn").onclick=()=>{if(!winners[stage]||stage>=2)return;stage++;$("winnerName").textContent="АМЖИЛТ ХҮСЬЕ!";updateStages();save()};
+$("resetBtn").onclick=()=>{if(!confirm("Сугалааг эхнээс нь дахин эхлүүлэх үү?"))return;remaining=[...allNames];winners=[];stage=0;angle=0;$("winnerName").textContent="АМЖИЛТ ХҮСЬЕ!";updateCounts();updateWinnerList();updateStages();drawWheel();save()};
+$("fullBtn").onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+$("fileInput").onchange=async e=>{let f=e.target.files[0];if(!f)return;let text=await f.text();$("names").value=text;};
+try{let s=JSON.parse(localStorage.getItem("nyld2027")||"null");if(s){allNames=s.allNames||[];remaining=s.remaining||[];winners=s.winners||[];stage=s.stage||0;$("names").value=allNames.join("\n")}}catch(e){}
+updateCounts();updateWinnerList();updateStages();drawWheel();
+</script>
+</body>
+</html>
